@@ -57,3 +57,7 @@ backend/test-database.js
 # Temporary files
 backend/routes/auth-backup*.js
 backend/test-database.js
+
+# CM WORLD deployment protection
+/backend-before-postgres-20261213-154901/
+/backend/certs/
