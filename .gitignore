@@ -49,3 +49,7 @@ backend/database/*.sqlite
 
 # Deployment backups
 vercel-backup.json
+
+# Temporary files
+backend/routes/auth-backup*.js
+backend/test-database.js
