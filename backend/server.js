@@ -1,7 +1,7 @@
 
 // =============================================
 // CM WORLD BACKEND SERVER
-// VERSION 1.4
+// VERSION 1.5.0
 // =============================================
 
 require("dotenv").config();
@@ -43,7 +43,12 @@ const { uploadsDir } = require("./storagePaths");
 
 const app = express();
 
+if (process.env.NODE_ENV === "production") {
+    app.set("trust proxy", 1);
+}
+
 const PORT = process.env.PORT || 5000;
+
 const frontendPath = path.join(__dirname, "..");
 
 const httpServer = http.createServer(app);
@@ -76,6 +81,7 @@ const allowedOrigins = (
 
 const corsOptions = {
     origin: function (origin, callback) {
+
         if (!origin || allowedOrigins.includes(origin)) {
             return callback(null, true);
         }
@@ -134,6 +140,7 @@ app.use((req, res, next) => {
         req.path === "/style.css" ||
         req.path === "/sw.js"
     ) {
+
         res.set({
             "Cache-Control": "no-store, no-cache, must-revalidate, proxy-revalidate",
             "Pragma": "no-cache",
@@ -146,8 +153,10 @@ app.use((req, res, next) => {
 
 // =============================================
 // RATE LIMITERS
+// VERSION 1.5.0
 // =============================================
 
+// AUTHENTICATION
 const authLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
     limit: 20,
@@ -159,6 +168,31 @@ const authLimiter = rateLimit({
     }
 });
 
+// PASSWORD RESET
+const passwordResetLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 10,
+    standardHeaders: "draft-7",
+    legacyHeaders: false,
+    message: {
+        success: false,
+        message: "Too many password reset requests. Try again later."
+    }
+});
+
+// NEXUS AI
+const nexusLimiter = rateLimit({
+    windowMs: 60 * 1000,
+    limit: 20,
+    standardHeaders: "draft-7",
+    legacyHeaders: false,
+    message: {
+        success: false,
+        message: "Too many AI requests. Please try again later."
+    }
+});
+
+// MESSAGES
 const messageLimiter = rateLimit({
     windowMs: 60 * 1000,
     limit: 60,
@@ -170,6 +204,7 @@ const messageLimiter = rateLimit({
     }
 });
 
+// POSTS
 const postLimiter = rateLimit({
     windowMs: 60 * 1000,
     limit: 30,
@@ -186,22 +221,27 @@ const postLimiter = rateLimit({
 // =============================================
 
 app.get("/api", (req, res) => {
+
     res.status(200).json({
         success: true,
         name: "CM WORLD",
         message: "Welcome to CM WORLD Backend",
-        version: "1.4.0",
+        version: "1.5.0",
         status: "Running"
     });
+
 });
 
 app.get("/api/health", (req, res) => {
+
     res.status(200).json({
         success: true,
         server: "CM WORLD",
+        version: "1.5.0",
         status: "Healthy",
         timestamp: new Date().toISOString()
     });
+
 });
 
 // =============================================
@@ -220,7 +260,7 @@ app.use(
 
 app.use(
     "/api/auth",
-    authLimiter,
+    passwordResetLimiter,
     passwordResetRoutes
 );
 
@@ -252,7 +292,7 @@ app.use("/api/interactions", interactionRoutes);
 
 app.use(
     "/api/nexus",
-    authLimiter,
+    nexusLimiter,
     nexusRoutes
 );
 
@@ -284,6 +324,7 @@ app.use((req, res, next) => {
         req.path === backendFolder ||
         req.path.startsWith(backendFolder + "/")
     ) {
+
         return res.status(404).send("Not Found");
     }
 
@@ -301,10 +342,12 @@ app.use(express.static(frontendPath));
 // =============================================
 
 app.use("/api", (req, res) => {
+
     res.status(404).json({
         success: false,
         message: "API endpoint not found"
     });
+
 });
 
 // =============================================
@@ -325,11 +368,15 @@ app.use((err, req, res, next) => {
             : (err.status || 500);
 
     res.status(statusCode).json({
+
         success: false,
+
         message: statusCode === 403
             ? "Request origin not allowed"
             : "Internal server error"
+
     });
+
 });
 
 // =============================================
@@ -337,11 +384,37 @@ app.use((err, req, res, next) => {
 // =============================================
 
 const io = new Server(httpServer, {
+
     cors: {
         origin: allowedOrigins,
         methods: ["GET", "POST"]
-    }
+    },
+
+    maxHttpBufferSize: 1e6,
+
+    pingTimeout: 20000,
+
+    pingInterval: 25000
+
 });
+
+// =============================================
+// SOCKET DATA VALIDATION
+// =============================================
+
+function isValidUserId(id) {
+
+    const value = Number(id);
+
+    return Number.isInteger(value) && value > 0;
+
+}
+
+function isValidCallType(type) {
+
+    return ["audio", "video"].includes(type);
+
+}
 
 // =============================================
 // SOCKET.IO AUTHENTICATION
@@ -364,7 +437,7 @@ io.use((socket, next) => {
             process.env.JWT_SECRET
         );
 
-        if (!Number.isInteger(Number(decoded.id)) || Number(decoded.id) <= 0) {
+        if (!isValidUserId(decoded.id)) {
             return next(new Error("Invalid authentication token."));
         }
 
@@ -373,7 +446,9 @@ io.use((socket, next) => {
         next();
 
     } catch (error) {
+
         next(new Error("Invalid authentication token."));
+
     }
 
 });
@@ -388,17 +463,19 @@ io.on("connection", socket => {
 
     socket.join("user:" + socket.userId);
 
-    // -----------------------------------------
+    // =========================================
     // CALL OFFER
-    // -----------------------------------------
+    // =========================================
 
     socket.on("call:offer", data => {
 
         const receiverId = Number(data?.receiverId);
 
-        if (!Number.isInteger(receiverId) || receiverId <= 0) {
-            return;
-        }
+        if (!isValidUserId(receiverId)) return;
+
+        if (!isValidCallType(data?.callType)) return;
+
+        if (!data?.offer || typeof data.offer !== "object") return;
 
         io.to("user:" + receiverId).emit(
             "call:incoming",
@@ -408,19 +485,20 @@ io.on("connection", socket => {
                 offer: data.offer
             }
         );
+
     });
 
-    // -----------------------------------------
+    // =========================================
     // CALL ANSWER
-    // -----------------------------------------
+    // =========================================
 
     socket.on("call:answer", data => {
 
         const callerId = Number(data?.callerId);
 
-        if (!Number.isInteger(callerId) || callerId <= 0) {
-            return;
-        }
+        if (!isValidUserId(callerId)) return;
+
+        if (!data?.answer || typeof data.answer !== "object") return;
 
         io.to("user:" + callerId).emit(
             "call:answered",
@@ -428,19 +506,20 @@ io.on("connection", socket => {
                 answer: data.answer
             }
         );
+
     });
 
-    // -----------------------------------------
+    // =========================================
     // CALL ICE
-    // -----------------------------------------
+    // =========================================
 
     socket.on("call:ice", data => {
 
         const receiverId = Number(data?.receiverId);
 
-        if (!Number.isInteger(receiverId) || receiverId <= 0) {
-            return;
-        }
+        if (!isValidUserId(receiverId)) return;
+
+        if (!data?.candidate || typeof data.candidate !== "object") return;
 
         io.to("user:" + receiverId).emit(
             "call:ice",
@@ -449,19 +528,18 @@ io.on("connection", socket => {
                 candidate: data.candidate
             }
         );
+
     });
 
-    // -----------------------------------------
+    // =========================================
     // END CALL
-    // -----------------------------------------
+    // =========================================
 
     socket.on("call:end", data => {
 
         const receiverId = Number(data?.receiverId);
 
-        if (!Number.isInteger(receiverId) || receiverId <= 0) {
-            return;
-        }
+        if (!isValidUserId(receiverId)) return;
 
         io.to("user:" + receiverId).emit(
             "call:ended",
@@ -469,19 +547,18 @@ io.on("connection", socket => {
                 callerId: socket.userId
             }
         );
+
     });
 
-    // -----------------------------------------
+    // =========================================
     // NEW MESSAGE NOTIFICATION
-    // -----------------------------------------
+    // =========================================
 
     socket.on("message:new", data => {
 
         const receiverId = Number(data?.receiverId);
 
-        if (!Number.isInteger(receiverId) || receiverId <= 0) {
-            return;
-        }
+        if (!isValidUserId(receiverId)) return;
 
         io.to("user:" + receiverId).emit(
             "message:new",
@@ -490,20 +567,23 @@ io.on("connection", socket => {
                 receiverId
             }
         );
+
     });
 
-    // -----------------------------------------
+    // =========================================
     // SECURE GROUP JOIN
-    // -----------------------------------------
+    // =========================================
 
     socket.on("group:join", groupId => {
 
         const id = Number(groupId);
 
-        if (!Number.isInteger(id) || id <= 0) {
+        if (!isValidUserId(id)) {
+
             socket.emit("group:error", {
                 message: "Invalid group."
             });
+
             return;
         }
 
@@ -514,18 +594,25 @@ io.on("connection", socket => {
             (err, member) => {
 
                 if (err) {
-                    console.error("Group membership error:", err.message);
+
+                    console.error(
+                        "Group membership error:",
+                        err.message
+                    );
 
                     socket.emit("group:error", {
                         message: "Could not verify group membership."
                     });
+
                     return;
                 }
 
                 if (!member) {
+
                     socket.emit("group:error", {
                         message: "You are not a member of this group."
                     });
+
                     return;
                 }
 
@@ -535,21 +622,21 @@ io.on("connection", socket => {
                     success: true,
                     groupId: id
                 });
+
             }
         );
+
     });
 
-    // -----------------------------------------
+    // =========================================
     // SECURE GROUP MESSAGE NOTIFICATION
-    // -----------------------------------------
+    // =========================================
 
     socket.on("group:message", data => {
 
         const groupId = Number(data?.groupId);
 
-        if (!Number.isInteger(groupId) || groupId <= 0) {
-            return;
-        }
+        if (!isValidUserId(groupId)) return;
 
         db.get(
             `SELECT id FROM group_members
@@ -558,14 +645,21 @@ io.on("connection", socket => {
             (err, member) => {
 
                 if (err) {
-                    console.error("Group message authorization error:", err.message);
+
+                    console.error(
+                        "Group message authorization error:",
+                        err.message
+                    );
+
                     return;
                 }
 
                 if (!member) {
+
                     socket.emit("group:error", {
                         message: "You are not allowed to access this group."
                     });
+
                     return;
                 }
 
@@ -576,13 +670,20 @@ io.on("connection", socket => {
                     (membersError, members) => {
 
                         if (membersError) {
-                            console.error("Group members error:", membersError.message);
+
+                            console.error(
+                                "Group members error:",
+                                membersError.message
+                            );
+
                             return;
                         }
 
                         members.forEach(groupMember => {
 
-                            if (Number(groupMember.user_id) === socket.userId) {
+                            if (
+                                Number(groupMember.user_id) === socket.userId
+                            ) {
                                 return;
                             }
 
@@ -593,19 +694,25 @@ io.on("connection", socket => {
                                     senderId: socket.userId
                                 }
                             );
+
                         });
+
                     }
                 );
+
             }
         );
+
     });
 
-    // -----------------------------------------
+    // =========================================
     // DISCONNECT
-    // -----------------------------------------
+    // =========================================
 
     socket.on("disconnect", () => {
+
         console.log("User disconnected:", socket.userId);
+
     });
 
 });
@@ -619,6 +726,7 @@ const server = httpServer.listen(PORT, () => {
     console.log("");
     console.log("=================================");
     console.log("       CM WORLD BACKEND");
+    console.log("       VERSION 1.5.0");
     console.log("=================================");
 
     console.log(`SERVER: http://localhost:${PORT}`);
@@ -633,15 +741,20 @@ const server = httpServer.listen(PORT, () => {
     console.log("REAL-TIME SIGNALING: READY");
     console.log("GROUP AUTHORIZATION: ENABLED");
     console.log("POSTS API: READY");
+    console.log("NEXUS AI: READY");
+
+    console.log("---------------------------------");
 
     console.log("SECURITY: ENABLED");
     console.log("RATE LIMITING: ENABLED");
+    console.log("SOCKET AUTHENTICATION: ENABLED");
 
     console.log("---------------------------------");
 
     console.log("STATUS: RUNNING");
     console.log("=================================");
     console.log("");
+
 });
 
 // =============================================
@@ -651,9 +764,16 @@ const server = httpServer.listen(PORT, () => {
 server.on("error", err => {
 
     if (err.code === "EADDRINUSE") {
+
         console.error(`Port ${PORT} is already in use.`);
+
     } else {
-        console.error("SERVER STARTUP ERROR:", err.message);
+
+        console.error(
+            "SERVER STARTUP ERROR:",
+            err.message
+        );
+
     }
 
 });
@@ -662,15 +782,24 @@ server.on("error", err => {
 // GRACEFUL SHUTDOWN
 // =============================================
 
+let shuttingDown = false;
+
 function shutdown() {
 
+    if (shuttingDown) return;
+
+    shuttingDown = true;
+
     console.log("\nCM WORLD shutting down...");
+
+    io.close();
 
     server.close(() => {
 
         console.log("Server stopped successfully.");
 
         process.exit(0);
+
     });
 
     setTimeout(() => {
@@ -680,7 +809,14 @@ function shutdown() {
         process.exit(1);
 
     }, 10000).unref();
+
 }
 
 process.on("SIGINT", shutdown);
+
 process.on("SIGTERM", shutdown);
+
+// =============================================
+// END OF CM WORLD SERVER
+// VERSION 1.5.0
+// =============================================
