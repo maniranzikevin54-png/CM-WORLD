@@ -1,0 +1,10 @@
+{
+  "name": "CM WORLD",
+  "short_name": "CM WORLD",
+  "description": "Connect, Chat, Trade and Grow",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#18191a",
+  "theme_color": "#00b86b",
+  "icons": []
+}

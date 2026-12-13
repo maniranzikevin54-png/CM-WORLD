@@ -1,0 +1,686 @@
+
+// =============================================
+// CM WORLD BACKEND SERVER
+// VERSION 1.4
+// =============================================
+
+require("dotenv").config();
+
+const express = require("express");
+const cors = require("cors");
+const helmet = require("helmet");
+const path = require("path");
+const http = require("http");
+const jwt = require("jsonwebtoken");
+
+const { rateLimit } = require("express-rate-limit");
+const { Server } = require("socket.io");
+
+const db = require("./database");
+
+// =============================================
+// ROUTES
+// =============================================
+
+const authRoutes = require("./routes/auth");
+const passwordResetRoutes = require("./routes/passwordReset");
+const messageRoutes = require("./routes/messages");
+const postRoutes = require("./routes/post");
+const nexusRoutes = require("./routes/nexus");
+const notificationRoutes = require("./routes/notifications");
+const commerceRoutes = require("./routes/commerce");
+const interactionRoutes = require("./routes/interactions");
+
+// =============================================
+// STORAGE
+// =============================================
+
+const { uploadsDir } = require("./storagePaths");
+
+// =============================================
+// APP CONFIGURATION
+// =============================================
+
+const app = express();
+
+const PORT = process.env.PORT || 5000;
+const frontendPath = path.join(__dirname, "..");
+
+const httpServer = http.createServer(app);
+
+// =============================================
+// ENVIRONMENT CHECK
+// =============================================
+
+if (!process.env.JWT_SECRET) {
+    console.error("ERROR: JWT_SECRET is missing.");
+    process.exit(1);
+}
+
+if (!process.env.RESET_CODE_SECRET) {
+    console.error("ERROR: RESET_CODE_SECRET is missing.");
+    process.exit(1);
+}
+
+// =============================================
+// CORS CONFIGURATION
+// =============================================
+
+const allowedOrigins = (
+    process.env.CORS_ORIGIN ||
+    "http://localhost:5000,http://127.0.0.1:5000,http://localhost:5500,http://127.0.0.1:5500"
+)
+    .split(",")
+    .map(origin => origin.trim())
+    .filter(Boolean);
+
+const corsOptions = {
+    origin: function (origin, callback) {
+        if (!origin || allowedOrigins.includes(origin)) {
+            return callback(null, true);
+        }
+
+        return callback(new Error("Not allowed by CORS"));
+    },
+
+    methods: [
+        "GET",
+        "POST",
+        "PUT",
+        "PATCH",
+        "DELETE",
+        "OPTIONS"
+    ],
+
+    allowedHeaders: [
+        "Content-Type",
+        "Authorization"
+    ]
+};
+
+// =============================================
+// SECURITY
+// =============================================
+
+app.use(helmet({
+    contentSecurityPolicy: false
+}));
+
+app.use(cors(corsOptions));
+
+// =============================================
+// BODY PARSING
+// =============================================
+
+app.use(express.json({
+    limit: "100kb"
+}));
+
+app.use(express.urlencoded({
+    extended: false,
+    limit: "100kb"
+}));
+
+// =============================================
+// CACHE CONTROL
+// =============================================
+
+app.use((req, res, next) => {
+
+    if (
+        req.path === "/" ||
+        req.path === "/index.html" ||
+        req.path === "/script.js" ||
+        req.path === "/style.css" ||
+        req.path === "/sw.js"
+    ) {
+        res.set({
+            "Cache-Control": "no-store, no-cache, must-revalidate, proxy-revalidate",
+            "Pragma": "no-cache",
+            "Expires": "0"
+        });
+    }
+
+    next();
+});
+
+// =============================================
+// RATE LIMITERS
+// =============================================
+
+const authLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 20,
+    standardHeaders: "draft-7",
+    legacyHeaders: false,
+    message: {
+        success: false,
+        message: "Too many authentication requests. Try again later."
+    }
+});
+
+const messageLimiter = rateLimit({
+    windowMs: 60 * 1000,
+    limit: 60,
+    standardHeaders: "draft-7",
+    legacyHeaders: false,
+    message: {
+        success: false,
+        message: "Too many message requests. Please slow down."
+    }
+});
+
+const postLimiter = rateLimit({
+    windowMs: 60 * 1000,
+    limit: 30,
+    standardHeaders: "draft-7",
+    legacyHeaders: false,
+    message: {
+        success: false,
+        message: "Too many post requests. Please try again later."
+    }
+});
+
+// =============================================
+// HEALTH CHECK
+// =============================================
+
+app.get("/api", (req, res) => {
+    res.status(200).json({
+        success: true,
+        name: "CM WORLD",
+        message: "Welcome to CM WORLD Backend",
+        version: "1.4.0",
+        status: "Running"
+    });
+});
+
+app.get("/api/health", (req, res) => {
+    res.status(200).json({
+        success: true,
+        server: "CM WORLD",
+        status: "Healthy",
+        timestamp: new Date().toISOString()
+    });
+});
+
+// =============================================
+// AUTHENTICATION ROUTES
+// =============================================
+
+app.use(
+    "/api/auth",
+    authLimiter,
+    authRoutes
+);
+
+// =============================================
+// PASSWORD RESET ROUTES
+// =============================================
+
+app.use(
+    "/api/auth",
+    authLimiter,
+    passwordResetRoutes
+);
+
+// =============================================
+// MESSAGES ROUTES
+// =============================================
+
+app.use(
+    "/api/messages",
+    messageLimiter,
+    messageRoutes
+);
+
+// =============================================
+// POSTS ROUTES
+// =============================================
+
+app.use(
+    "/api/posts",
+    postLimiter,
+    postRoutes
+);
+
+// =============================================
+// OTHER ROUTES
+// =============================================
+
+app.use("/api/interactions", interactionRoutes);
+
+app.use(
+    "/api/nexus",
+    authLimiter,
+    nexusRoutes
+);
+
+app.use("/api/notifications", notificationRoutes);
+
+app.use("/api/commerce", commerceRoutes);
+
+// =============================================
+// UPLOADED MEDIA
+// =============================================
+
+app.use(
+    "/uploads",
+    express.static(uploadsDir, {
+        dotfiles: "deny",
+        index: false
+    })
+);
+
+// =============================================
+// PROTECT BACKEND FOLDER
+// =============================================
+
+app.use((req, res, next) => {
+
+    const backendFolder = "/" + path.basename(__dirname);
+
+    if (
+        req.path === backendFolder ||
+        req.path.startsWith(backendFolder + "/")
+    ) {
+        return res.status(404).send("Not Found");
+    }
+
+    next();
+});
+
+// =============================================
+// FRONTEND STATIC FILES
+// =============================================
+
+app.use(express.static(frontendPath));
+
+// =============================================
+// API 404 HANDLER
+// =============================================
+
+app.use("/api", (req, res) => {
+    res.status(404).json({
+        success: false,
+        message: "API endpoint not found"
+    });
+});
+
+// =============================================
+// GLOBAL ERROR HANDLER
+// =============================================
+
+app.use((err, req, res, next) => {
+
+    console.error("SERVER ERROR:", err.message);
+
+    if (res.headersSent) {
+        return next(err);
+    }
+
+    const statusCode =
+        err.message === "Not allowed by CORS"
+            ? 403
+            : (err.status || 500);
+
+    res.status(statusCode).json({
+        success: false,
+        message: statusCode === 403
+            ? "Request origin not allowed"
+            : "Internal server error"
+    });
+});
+
+// =============================================
+// SOCKET.IO CONFIGURATION
+// =============================================
+
+const io = new Server(httpServer, {
+    cors: {
+        origin: allowedOrigins,
+        methods: ["GET", "POST"]
+    }
+});
+
+// =============================================
+// SOCKET.IO AUTHENTICATION
+// =============================================
+
+io.use((socket, next) => {
+
+    try {
+
+        const token =
+            socket.handshake.auth?.token ||
+            socket.handshake.headers.authorization?.replace("Bearer ", "");
+
+        if (!token) {
+            return next(new Error("Authentication required."));
+        }
+
+        const decoded = jwt.verify(
+            token,
+            process.env.JWT_SECRET
+        );
+
+        if (!Number.isInteger(Number(decoded.id)) || Number(decoded.id) <= 0) {
+            return next(new Error("Invalid authentication token."));
+        }
+
+        socket.userId = Number(decoded.id);
+
+        next();
+
+    } catch (error) {
+        next(new Error("Invalid authentication token."));
+    }
+
+});
+
+// =============================================
+// SOCKET.IO CONNECTION
+// =============================================
+
+io.on("connection", socket => {
+
+    console.log("User connected:", socket.userId);
+
+    socket.join("user:" + socket.userId);
+
+    // -----------------------------------------
+    // CALL OFFER
+    // -----------------------------------------
+
+    socket.on("call:offer", data => {
+
+        const receiverId = Number(data?.receiverId);
+
+        if (!Number.isInteger(receiverId) || receiverId <= 0) {
+            return;
+        }
+
+        io.to("user:" + receiverId).emit(
+            "call:incoming",
+            {
+                callerId: socket.userId,
+                callType: data.callType,
+                offer: data.offer
+            }
+        );
+    });
+
+    // -----------------------------------------
+    // CALL ANSWER
+    // -----------------------------------------
+
+    socket.on("call:answer", data => {
+
+        const callerId = Number(data?.callerId);
+
+        if (!Number.isInteger(callerId) || callerId <= 0) {
+            return;
+        }
+
+        io.to("user:" + callerId).emit(
+            "call:answered",
+            {
+                answer: data.answer
+            }
+        );
+    });
+
+    // -----------------------------------------
+    // CALL ICE
+    // -----------------------------------------
+
+    socket.on("call:ice", data => {
+
+        const receiverId = Number(data?.receiverId);
+
+        if (!Number.isInteger(receiverId) || receiverId <= 0) {
+            return;
+        }
+
+        io.to("user:" + receiverId).emit(
+            "call:ice",
+            {
+                senderId: socket.userId,
+                candidate: data.candidate
+            }
+        );
+    });
+
+    // -----------------------------------------
+    // END CALL
+    // -----------------------------------------
+
+    socket.on("call:end", data => {
+
+        const receiverId = Number(data?.receiverId);
+
+        if (!Number.isInteger(receiverId) || receiverId <= 0) {
+            return;
+        }
+
+        io.to("user:" + receiverId).emit(
+            "call:ended",
+            {
+                callerId: socket.userId
+            }
+        );
+    });
+
+    // -----------------------------------------
+    // NEW MESSAGE NOTIFICATION
+    // -----------------------------------------
+
+    socket.on("message:new", data => {
+
+        const receiverId = Number(data?.receiverId);
+
+        if (!Number.isInteger(receiverId) || receiverId <= 0) {
+            return;
+        }
+
+        io.to("user:" + receiverId).emit(
+            "message:new",
+            {
+                senderId: socket.userId,
+                receiverId
+            }
+        );
+    });
+
+    // -----------------------------------------
+    // SECURE GROUP JOIN
+    // -----------------------------------------
+
+    socket.on("group:join", groupId => {
+
+        const id = Number(groupId);
+
+        if (!Number.isInteger(id) || id <= 0) {
+            socket.emit("group:error", {
+                message: "Invalid group."
+            });
+            return;
+        }
+
+        db.get(
+            `SELECT id FROM group_members
+             WHERE group_id = ? AND user_id = ?`,
+            [id, socket.userId],
+            (err, member) => {
+
+                if (err) {
+                    console.error("Group membership error:", err.message);
+
+                    socket.emit("group:error", {
+                        message: "Could not verify group membership."
+                    });
+                    return;
+                }
+
+                if (!member) {
+                    socket.emit("group:error", {
+                        message: "You are not a member of this group."
+                    });
+                    return;
+                }
+
+                socket.join("group:" + id);
+
+                socket.emit("group:joined", {
+                    success: true,
+                    groupId: id
+                });
+            }
+        );
+    });
+
+    // -----------------------------------------
+    // SECURE GROUP MESSAGE NOTIFICATION
+    // -----------------------------------------
+
+    socket.on("group:message", data => {
+
+        const groupId = Number(data?.groupId);
+
+        if (!Number.isInteger(groupId) || groupId <= 0) {
+            return;
+        }
+
+        db.get(
+            `SELECT id FROM group_members
+             WHERE group_id = ? AND user_id = ?`,
+            [groupId, socket.userId],
+            (err, member) => {
+
+                if (err) {
+                    console.error("Group message authorization error:", err.message);
+                    return;
+                }
+
+                if (!member) {
+                    socket.emit("group:error", {
+                        message: "You are not allowed to access this group."
+                    });
+                    return;
+                }
+
+                db.all(
+                    `SELECT user_id FROM group_members
+                     WHERE group_id = ?`,
+                    [groupId],
+                    (membersError, members) => {
+
+                        if (membersError) {
+                            console.error("Group members error:", membersError.message);
+                            return;
+                        }
+
+                        members.forEach(groupMember => {
+
+                            if (Number(groupMember.user_id) === socket.userId) {
+                                return;
+                            }
+
+                            io.to("user:" + groupMember.user_id).emit(
+                                "group:message",
+                                {
+                                    groupId,
+                                    senderId: socket.userId
+                                }
+                            );
+                        });
+                    }
+                );
+            }
+        );
+    });
+
+    // -----------------------------------------
+    // DISCONNECT
+    // -----------------------------------------
+
+    socket.on("disconnect", () => {
+        console.log("User disconnected:", socket.userId);
+    });
+
+});
+
+// =============================================
+// START SERVER
+// =============================================
+
+const server = httpServer.listen(PORT, () => {
+
+    console.log("");
+    console.log("=================================");
+    console.log("       CM WORLD BACKEND");
+    console.log("=================================");
+
+    console.log(`SERVER: http://localhost:${PORT}`);
+    console.log(`API: http://localhost:${PORT}/api`);
+    console.log(`HEALTH: http://localhost:${PORT}/api/health`);
+
+    console.log("---------------------------------");
+
+    console.log("AUTHENTICATION: READY");
+    console.log("PASSWORD RESET: READY");
+    console.log("MESSAGES API: READY");
+    console.log("REAL-TIME SIGNALING: READY");
+    console.log("GROUP AUTHORIZATION: ENABLED");
+    console.log("POSTS API: READY");
+
+    console.log("SECURITY: ENABLED");
+    console.log("RATE LIMITING: ENABLED");
+
+    console.log("---------------------------------");
+
+    console.log("STATUS: RUNNING");
+    console.log("=================================");
+    console.log("");
+});
+
+// =============================================
+// SERVER ERROR HANDLING
+// =============================================
+
+server.on("error", err => {
+
+    if (err.code === "EADDRINUSE") {
+        console.error(`Port ${PORT} is already in use.`);
+    } else {
+        console.error("SERVER STARTUP ERROR:", err.message);
+    }
+
+});
+
+// =============================================
+// GRACEFUL SHUTDOWN
+// =============================================
+
+function shutdown() {
+
+    console.log("\nCM WORLD shutting down...");
+
+    server.close(() => {
+
+        console.log("Server stopped successfully.");
+
+        process.exit(0);
+    });
+
+    setTimeout(() => {
+
+        console.error("Forced shutdown.");
+
+        process.exit(1);
+
+    }, 10000).unref();
+}
+
+process.on("SIGINT", shutdown);
+process.on("SIGTERM", shutdown);

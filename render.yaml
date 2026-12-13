@@ -1,0 +1,61 @@
+﻿services:
+  - type: web
+    name: cm-world-backend
+    runtime: node
+    rootDir: backend
+    buildCommand: npm install
+    startCommand: npm start
+
+    envVars:
+      - key: NODE_VERSION
+        value: 22
+
+      - key: NODE_ENV
+        value: production
+
+      - key: DATA_DIR
+        value: /var/data
+
+      - key: JWT_SECRET
+        generateValue: true
+
+      - key: RESET_CODE_SECRET
+        generateValue: true
+
+      - key: STORAGE_LIMIT_GB
+        value: 1
+
+      - key: TWILIO_ACCOUNT_SID
+        sync: false
+
+      - key: TWILIO_AUTH_TOKEN
+        sync: false
+
+      - key: TWILIO_FROM_NUMBER
+        sync: false
+
+      - key: SMTP_HOST
+        sync: false
+
+      - key: SMTP_PORT
+        sync: false
+
+      - key: SMTP_SECURE
+        value: false
+
+      - key: SMTP_USER
+        sync: false
+
+      - key: SMTP_PASS
+        sync: false
+
+      - key: SMTP_FROM
+        sync: false
+
+      - key: CORS_ORIGIN
+        sync: false
+
+    disk:
+      name: cm-world-data
+      mountPath: /var/data
+      sizeGB: 1

@@ -1,0 +1,16 @@
+services:
+  cmworld:
+    build:
+      context: ./backend
+    ports:
+      - "5000:5000"
+    env_file:
+      - ./backend/.env
+    volumes:
+      - cmworld_data:/app/database
+      - cmworld_uploads:/app/uploads
+    restart: unless-stopped
+
+volumes:
+  cmworld_data:
+  cmworld_uploads:

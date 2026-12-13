@@ -1,0 +1,1258 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <meta name="theme-color" content="#00b86b">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="manifest" href="manifest.json">
+
+    <title>CM WORLD - Connect, Chat, Trade & Grow</title>
+
+    <link rel="stylesheet" href="style.css?v=202612130735">
+
+    <style>
+        .password-wrapper {
+            position: relative;
+            width: 100%;
+            margin-bottom: 15px;
+        }
+
+        .password-wrapper input {
+            width: 100%;
+            padding: 13px 45px 13px 12px;
+            box-sizing: border-box;
+        }
+
+        .toggle-password {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            font-size: 19px;
+            padding: 5px;
+        }
+
+        #recoveryMethod {
+            width: 100%;
+            padding: 13px;
+            margin-bottom: 15px;
+            box-sizing: border-box;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- AUTHENTICATION -->
+    <main id="authPage" class="auth-page">
+
+        <section class="auth-card">
+
+            <h1 class="brand">CM <span>WORLD</span></h1>
+            <p>Connect, Chat, Trade &amp; Grow</p>
+
+            <!-- SIGN UP -->
+            <form id="signupForm">
+
+                <h2>Create your account</h2>
+
+                <label for="signupIdentifier">Email or phone number</label>
+
+                <input
+                    id="signupIdentifier"
+                    name="identifier"
+                    type="text"
+                    placeholder="Enter your email or phone number"
+                    autocomplete="username"
+                    required
+                >
+
+                <label for="signupUsername">Username</label>
+                <input
+                    id="signupUsername"
+                    name="username"
+                    type="text"
+                    minlength="3"
+                    maxlength="30"
+                    pattern="[A-Za-z0-9_]+"
+                    placeholder="Choose a unique username"
+                    autocomplete="username"
+                    required
+                >
+                <p id="usernameAvailability" class="field-feedback" role="status"></p>
+
+                <label for="signupPassword">Password</label>
+
+                <div class="password-wrapper">
+                    <input
+                        id="signupPassword"
+                        name="password"
+                        type="password"
+                        placeholder="Create a password (minimum 8 characters)"
+                        autocomplete="new-password"
+                        required
+                        minlength="8"
+                    >
+
+                    <button type="button" class="toggle-password"
+                        aria-label="Show password"
+                        onclick="togglePassword('signupPassword', this)">👁️</button>
+                </div>
+
+                <label for="confirmPassword">Confirm password</label>
+
+                <div class="password-wrapper">
+                    <input
+                        id="confirmPassword"
+                        name="confirmPassword"
+                        type="password"
+                        placeholder="Enter your password again"
+                        autocomplete="new-password"
+                        required
+                        minlength="8"
+                    >
+
+                    <button type="button" class="toggle-password"
+                        aria-label="Show password"
+                        onclick="togglePassword('confirmPassword', this)">👁️</button>
+                </div>
+
+                <button type="submit">SIGN UP</button>
+
+                <p>
+                    Already have an account?
+                    <button type="button" id="showLogin" class="text-button">
+                        Log in
+                    </button>
+                </p>
+
+            </form>
+
+
+            <!-- LOGIN -->
+            <form id="loginForm" class="hidden">
+
+                <h2>Welcome back</h2>
+
+                <label for="loginIdentifier">
+                    Email, phone or username
+                </label>
+
+                <input
+                    id="loginIdentifier"
+                    name="identifier"
+                    type="text"
+                    placeholder="Enter your email, phone or username"
+                    autocomplete="username"
+                    required
+                >
+
+                <label for="loginPassword">Password</label>
+
+                <div class="password-wrapper">
+                    <input
+                        id="loginPassword"
+                        name="password"
+                        type="password"
+                        placeholder="Enter your password"
+                        autocomplete="current-password"
+                        required
+                    >
+
+                    <button type="button" class="toggle-password"
+                        aria-label="Show password"
+                        onclick="togglePassword('loginPassword', this)">👁️</button>
+                </div>
+
+                <button type="submit">LOG IN</button>
+
+                <p>
+                    <button type="button" id="showForgot" class="text-button">
+                        Forgot password?
+                    </button>
+                </p>
+
+                <p>
+                    New to CM WORLD?
+                    <button type="button" id="showSignup" class="text-button">
+                        Create account
+                    </button>
+                </p>
+
+            </form>
+
+
+            <!-- FORGOT PASSWORD -->
+            <form id="forgotForm" class="hidden">
+
+                <h2>Reset Password</h2>
+
+                <p>Choose how you want to receive your verification code.</p>
+
+                <label for="recoveryMethod">Delivery method</label>
+
+                <select id="recoveryMethod" required>
+                    <option value="email">Send code by Email</option>
+                    <option value="sms">Send code by SMS</option>
+                </select>
+
+                <label for="recoveryIdentifier">
+                    Registered email or phone
+                </label>
+
+                <input
+                    id="recoveryIdentifier"
+                    type="text"
+                    required
+                    placeholder="Enter your registered email or phone"
+                >
+
+                <button type="submit">SEND VERIFICATION CODE</button>
+
+                <p>
+                    <button type="button" id="backLogin" class="text-button">
+                        Back to login
+                    </button>
+                </p>
+
+            </form>
+
+
+            <!-- VERIFY CODE -->
+            <form id="verifyForm" class="hidden">
+
+                <h2>Verification</h2>
+
+                <p>Enter the six-digit code you received.</p>
+
+                <input
+                    id="verificationCode"
+                    type="text"
+                    inputmode="numeric"
+                    pattern="[0-9]{6}"
+                    maxlength="6"
+                    autocomplete="one-time-code"
+                    required
+                    placeholder="Enter 6-digit verification code"
+                >
+
+                <button type="submit">CONTINUE</button>
+
+            </form>
+
+
+            <!-- RESET PASSWORD -->
+            <form id="resetForm" class="hidden">
+
+                <h2>Choose a new password</h2>
+
+                <label for="newPassword">New password</label>
+
+                <div class="password-wrapper">
+                    <input
+                        id="newPassword"
+                        type="password"
+                        required
+                        minlength="8"
+                        autocomplete="new-password"
+                        placeholder="Enter new password"
+                    >
+
+                    <button type="button" class="toggle-password"
+                        aria-label="Show password"
+                        onclick="togglePassword('newPassword', this)">👁️</button>
+                </div>
+
+                <label for="confirmNewPassword">Confirm new password</label>
+
+                <div class="password-wrapper">
+                    <input
+                        id="confirmNewPassword"
+                        type="password"
+                        required
+                        minlength="8"
+                        autocomplete="new-password"
+                        placeholder="Confirm new password"
+                    >
+
+                    <button type="button" class="toggle-password"
+                        aria-label="Show password"
+                        onclick="togglePassword('confirmNewPassword', this)">👁️</button>
+                </div>
+
+                <button type="submit">RESET PASSWORD</button>
+
+            </form>
+
+            <p id="authMessage" role="status" aria-live="polite"></p>
+
+        </section>
+
+    </main>
+
+
+    <!-- MAIN DASHBOARD -->
+    <div id="dashboard" class="container hidden">
+
+        <!-- TOP HEADER -->
+        <header class="top-header">
+
+            <a class="brand" href="#" data-section="dashboardHome">
+                CM <span>WORLD</span>
+            </a>
+
+            <nav class="mobile-top-nav" aria-label="CM WORLD mobile quick navigation">
+                <button type="button" class="mobile-top-brand" data-section="dashboardHome"
+                    aria-label="CM WORLD home">CM WORLD</button>
+                <button type="button" class="mobile-top-action" data-section="dashboardFriends"
+                    aria-label="Friends">👥<span>2</span></button>
+                <button type="button" class="mobile-top-action" data-section="dashboardMessage"
+                    aria-label="Messages">💬<span>1</span></button>
+                <button type="button" class="mobile-top-action" data-section="dashboardNotifications"
+                    aria-label="Notifications">🔔<span>7</span></button>
+                <button type="button" class="mobile-top-action" data-section="dashboardShorts"
+                    aria-label="Short videos">▶<b>15+</b></button>
+                <button type="button" class="mobile-top-action" id="openMobileMenu"
+                    aria-label="Open menu">☰</button>
+            </nav>
+
+            <input
+                class="search-box"
+                type="search"
+                placeholder="Search CM WORLD..."
+                aria-label="Search CM WORLD"
+            >
+
+            <div class="top-menu">
+
+                <button class="menu-btn" data-section="dashboardHome">HOME</button>
+                <button class="menu-btn" data-section="dashboardMessage">MESSAGE</button>
+                <button class="menu-btn" data-section="dashboardShorts">SHORT VIDEO</button>
+                <button class="menu-btn" data-section="dashboardFriends">FRIENDS</button>
+                <button class="menu-btn" data-section="dashboardMarketing">MARKETING</button>
+                <button class="menu-btn" data-section="dashboardNexus">NEXUS AI</button>
+                <button class="menu-btn" data-section="dashboardSettings">SETTINGS</button>
+
+            </div>
+
+            <div class="account-area">
+                <button id="notificationButton" class="icon-button" type="button"
+                    data-section="dashboardNotifications" aria-label="Notifications">
+                    🔔 <span id="notificationCount" class="notification-count">3</span>
+                </button>
+                <button id="themeToggle" class="icon-button" type="button"
+                    aria-label="Switch to dark mode">🌙</button>
+                <button id="headerProfile" class="header-profile" type="button"
+                    data-section="dashboardProfile" aria-label="Open account profile">
+                    <img id="headerProfileAvatar" src="" alt="">
+                    <span id="userWelcome">Account</span>
+                </button>
+            </div>
+
+        </header>
+        <nav class="mobile-icon-nav" aria-label="CM WORLD mobile navigation">
+            <button type="button" class="mobile-nav-button active"
+                data-section="dashboardHome" aria-label="Home">🏠<span>3</span></button>
+            <button type="button" class="mobile-nav-button"
+                data-section="dashboardFriends" aria-label="Friends">👥<span>2</span></button>
+            <button type="button" class="mobile-nav-button"
+                data-section="dashboardMessage" aria-label="Messages">💬<span>1</span></button>
+            <button type="button" class="mobile-nav-button"
+                data-section="dashboardNotifications" aria-label="Notifications">🔔<span>7</span></button>
+            <button type="button" class="mobile-nav-button"
+                data-section="dashboardShorts" aria-label="Short videos">▶</button>
+        </nav>
+
+
+        <!-- SOCIAL LAYOUT -->
+        <div class="social-layout">
+
+            <!-- LEFT SIDEBAR -->
+            <aside class="left-sidebar">
+                <div class="sidebar-profile">
+                    <img id="sidebarProfileAvatar" src="" alt="">
+                    <div>
+                        <strong id="sidebarProfileName">CM WORLD Member</strong>
+                        <span>View your profile</span>
+                    </div>
+                </div>
+
+                <nav class="sidebar-menu" aria-label="Primary navigation">
+                    <button class="menu-btn active" data-section="dashboardHome">
+                        <span class="menu-icon home-icon">⌂</span><span>Home</span>
+                    </button>
+                    <button class="menu-btn" data-section="dashboardProfile">
+                        <span class="menu-icon profile-icon">👤</span><span>Profile</span>
+                    </button>
+                    <button class="menu-btn" data-section="dashboardFriends">
+                        <span class="menu-icon friends-icon">👥</span><span>Friends</span><b>2</b>
+                    </button>
+                    <button class="menu-btn" data-section="dashboardMemories">
+                        <span class="menu-icon memories-icon">🕘</span><span>Memories</span>
+                    </button>
+                    <button class="menu-btn" data-section="dashboardSaved">
+                        <span class="menu-icon saved-icon">🔖</span><span>Saved</span>
+                    </button>
+                    <button class="menu-btn" data-section="dashboardGroups">
+                        <span class="menu-icon groups-icon">👥</span><span>Groups</span>
+                    </button>
+                    <button class="menu-btn" data-section="dashboardPages">
+                        <span class="menu-icon pages-icon">▣</span><span>Pages</span>
+                    </button>
+                    <button class="menu-btn" data-section="dashboardEvents">
+                        <span class="menu-icon events-icon">📅</span><span>Events</span>
+                    </button>
+                    <button class="menu-btn" data-section="dashboardGaming">
+                        <span class="menu-icon gaming-icon">🎮</span><span>Gaming</span>
+                    </button>
+                    <button class="menu-btn" data-section="dashboardShorts">
+                        <span class="menu-icon shorts-icon">▶</span><span>Short Video</span>
+                    </button>
+                    <button class="menu-btn" data-section="dashboardMarketing">
+                        <span class="menu-icon marketing-icon">📢</span><span>Marketing</span>
+                    </button>
+<button class="menu-btn" data-section="dashboardBusiness">
+    <span class="menu-icon business-icon">🛒</span><span>Marketplace</span>
+</button>
+                    <button class="menu-btn" data-section="dashboardNexus">
+                        <span class="menu-icon nexus-icon">✦</span><span>NEXUS AI</span>
+                    </button>
+                    <button class="menu-btn" data-section="dashboardNotifications">
+                        <span class="menu-icon notification-icon">🔔</span><span>Notifications</span><b>7</b>
+                    </button>
+                    <button class="menu-btn" data-section="dashboardSettings">
+                        <span class="menu-icon settings-icon">⚙</span><span>Settings</span>
+                    </button>
+                </nav>
+
+            </aside>
+
+
+            <!-- CENTER FEED -->
+            <main class="center-feed">
+
+                <!-- HOME -->
+                <section id="dashboardHome" class="dashboard-panel">
+                    <h1 class="feed-page-title">HOME</h1>
+
+                    <div class="create-post card">
+                        <div class="composer-top">
+                            <span id="composerAvatar" class="composer-avatar">C</span>
+                            <button type="button" id="composerPrompt"
+                                class="composer-prompt">What's on your mind?</button>
+                            <button type="button" id="quickPhoto" class="quick-photo">🖼<span>Photo</span></button>
+                        </div>
+                        <textarea id="postText" class="composer-input" rows="3"
+                            placeholder="Write your post..."></textarea>
+                        <div id="postToolRow" class="post-tool-row hidden">
+                            <button type="button" id="choosePhoto">📷 Photo</button>
+                            <button type="button" id="chooseVideo">🎥 Video</button>
+                            <button type="button" id="chooseLocation">📍 Location</button>
+                            <button type="button" id="publishPost" class="publish-post">PUBLISH</button>
+                        </div>
+                        <input id="postPhotoInput" type="file" accept="image/*" hidden>
+                        <input id="postVideoInput" type="file" accept="video/*" hidden>
+                        <p id="postFeedback" role="status"></p>
+                    </div>
+
+                    <div class="stories-card">
+                        <article class="story create-story">
+                            <button type="button" id="openStoryCreator" class="story-art story-create-art">
+                                <span class="story-plus">＋</span>
+                            </button>
+                            <strong>Create story</strong>
+                        </article>
+                        <article class="story">
+                            <div class="story-art story-one">
+                                <span class="story-avatar">CM</span>
+                            </div>
+                            <strong>Kevin Dev</strong>
+                        </article>
+                        <article class="story">
+                            <div class="story-art story-two">
+                                <span class="story-avatar">NW</span>
+                            </div>
+                            <strong>Nexus World</strong>
+                        </article>
+                        <article class="story">
+                        </article>
+                    </div>
+
+                    <div id="postsContainer">
+
+                        <article class="post card">
+
+                            <h3>Welcome to CM WORLD</h3>
+                            <p>Connect, Chat, Trade &amp; Grow.</p>
+
+                            <div class="post-actions">
+                                <button type="button">Like</button>
+                                <button type="button">Comment</button>
+                                <button type="button">Share</button>
+                            </div>
+
+                        </article>
+
+                    </div>
+
+                </section>
+
+
+                <!-- PROFILE -->
+                <section id="dashboardProfile" class="dashboard-panel hidden">
+                    <div class="profile-card card">
+                        <div id="profileCover" class="profile-cover">
+                            <button type="button" id="editCoverButton" class="cover-edit">📷 Edit cover</button>
+                        </div>
+                        <div class="profile-summary">
+                            <div class="profile-avatar-wrap">
+                                <img id="profileAvatar" class="profile-avatar"
+                                    src="" alt="Profile picture">
+                                <button type="button" id="editAvatarButton" class="avatar-edit"
+                                    aria-label="Change profile picture">📷</button>
+                            </div>
+                            <div>
+                                <h1 id="profileName">CM WORLD Member</h1>
+                                <p id="profileHandle">@cmworldmember</p>
+                            </div>
+                        </div>
+                        <input id="profilePictureInput" type="file" accept="image/*" hidden>
+                        <input id="coverPhotoInput" type="file" accept="image/*" hidden>
+                        <div class="profile-actions">
+                            <button type="button" id="editProfileButton">Edit profile</button>
+                            <button type="button" data-section="dashboardFriends">Find friends</button>
+                        </div>
+                    </div>
+
+                    <form id="profileForm" class="card hidden">
+                        <label for="profileDisplayName">Display name</label>
+                        <input id="profileDisplayName" type="text" maxlength="30">
+                        <label for="profileBio">Bio</label>
+                        <textarea id="profileBio" maxlength="180"
+                            placeholder="Tell people about yourself"></textarea>
+                        <button type="submit" class="primary-button">SAVE PROFILE</button>
+                    </form>
+                </section>
+
+
+                <!-- FRIENDS -->
+                <section id="dashboardFriends" class="dashboard-panel hidden">
+                    <header class="mobile-page-header friends-page-header">
+                        <button type="button" class="mobile-back" data-section="dashboardHome">‹</button>
+                        <h1>Friends</h1>
+                        <button type="button" class="mobile-header-action" aria-label="Search">⌕</button>
+                    </header>
+                    <nav class="mobile-tabs friends-tabs">
+                        <button type="button" class="active" data-friend-tab="suggestions">Suggestions</button>
+                        <button type="button" data-friend-tab="friends">Your friends</button>
+                    </nav>
+                    <label class="people-search-wrap mobile-people-search">
+                        <span>⌕</span>
+                        <input id="peopleSearch" type="search"
+                            placeholder="Search username or phone number"
+                            autocomplete="off">
+                    </label>
+
+                    <article id="friendActivityBanner" class="friend-activity-banner">
+                        <span class="friend-avatar-stack">
+                            <i>MD</i><i>LY</i>
+                        </span>
+                        <p><strong>Friends</strong> accepted your friend requests.</p>
+                    </article>
+
+                    <section class="people-section friend-requests-section">
+                        <h2><span id="friendRequestHeading">Friend requests</span> <button type="button" id="seeAllFriendRequests">See all</button></h2>
+                        <div id="friendRequests" class="people-list">
+                            <p class="people-empty">No friend requests.</p>
+                        </div>
+                    </section>
+
+                    <section class="people-section suggestions-section">
+                        <h2>People you may know</h2>
+                        <div id="peopleResults" class="people-grid">
+                            <p class="people-empty">Search for a username or phone number.</p>
+                        </div>
+                    </section>
+
+                    <section class="people-section friends-section hidden">
+                        <h2>Your friends</h2>
+                        <div id="friendsList" class="people-grid">
+                            <p class="people-empty">No friends yet.</p>
+                        </div>
+                    </section>
+                </section>
+
+
+                <!-- MEMORIES -->
+                <section id="dashboardMemories" class="dashboard-panel hidden">
+                    <header class="feature-page-header"><div><p>On this day</p><h1>Memories</h1></div></header>
+                    <div class="feature-grid">
+                        <article class="feature-card"><span class="feature-icon">📸</span><strong>Today’s memories</strong><p>See moments you shared on CM WORLD.</p></article>
+                        <article class="feature-card"><span class="feature-icon">🗓️</span><strong>Previous years</strong><p>Rediscover posts, photos and events.</p></article>
+                    </div>
+                </section>
+
+
+                <!-- SAVED -->
+                <section id="dashboardSaved" class="dashboard-panel hidden">
+                    <header class="feature-page-header"><div><p>Your collection</p><h1>Saved</h1></div></header>
+                    <div id="savedContent" class="feature-list">
+                        <article class="feature-card"><span class="feature-icon">🔖</span><strong>Saved posts</strong><p>Items you save will appear here.</p></article>
+                    </div>
+                </section>
+
+
+                <!-- GROUPS -->
+                <section id="dashboardGroups" class="dashboard-panel hidden">
+                    <header class="mobile-page-header">
+                        <button type="button" class="mobile-back" data-section="dashboardMenu">‹</button>
+                        <h1>Groups</h1>
+                        <button type="button" id="createGroupHeader" class="mobile-header-action" aria-label="Create group">＋</button>
+                        <button type="button" id="searchGroupsHeader" class="mobile-header-action" aria-label="Search groups">⌕</button>
+                    </header>
+                    <nav class="mobile-tabs group-tabs" aria-label="Group sections">
+                        <button type="button" class="active" data-group-tab="your">Your groups</button>
+                        <button type="button" data-group-tab="posts">Posts</button>
+                        <button type="button" data-group-tab="discover">Discover</button>
+                        <button type="button" data-group-tab="invites">Invites</button>
+                    </nav>
+                    <div class="groups-content">
+                        <div id="groupSearchWrap" class="group-search-wrap hidden">
+                            <span>⌕</span>
+                            <input id="groupSearch" type="search"
+                                placeholder="Search groups"
+                                aria-label="Search groups">
+                        </div>
+                        <div class="groups-toolbar">
+                            <h2>Most visited</h2>
+                            <button type="button" id="sortGroups">Sort <span>⌄</span></button>
+                        </div>
+                        <button type="button" class="create-group-row">
+                            <span>＋</span> Create a group
+                        </button>
+                        <div id="groupsList" class="groups-list">
+                        <article class="group-card" data-group-name="English speaking practice">
+                            <span class="group-avatar learn">LE</span>
+                            <div class="group-card-copy">
+                                <strong>English speaking practice</strong>
+                                <small><i></i> 25+ new posts</small>
+                            </div>
+                            <button type="button" class="group-menu" aria-label="Group options">⋯</button>
+                        </article>
+                        <article class="group-card" data-group-name="M5 Maverick">
+                            <span class="group-avatar mav">M5</span>
+                            <div class="group-card-copy">
+                                <strong>M5 Maverick</strong>
+                                <small><i></i> 25+ new posts</small>
+                            </div>
+                            <button type="button" class="group-menu" aria-label="Group options">⋯</button>
+                        </article>
+                        </div>
+                        <div id="groupTabContent" class="group-tab-content hidden"></div>
+                        <div id="groupComposer" class="group-composer hidden">
+                            <button type="button" id="groupAudioCall"
+                                aria-label="Start group audio call">☎</button>
+                            <button type="button" id="groupVideoCall"
+                                aria-label="Start group video call">●</button>
+                            <input id="groupAttachmentInput"
+                                type="file"
+                                accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.txt,.zip"
+                                hidden>
+                            <button type="button" id="groupAttachmentButton"
+                                aria-label="Attach file">＋</button>
+                            <input id="groupMessageInput"
+                                type="text"
+                                placeholder="Message this group">
+                            <button type="button" id="sendGroupMessage"
+                                aria-label="Send group message">➤</button>
+                        </div>
+                    </div>
+                </section>
+
+
+                <!-- PAGES -->
+                <section id="dashboardPages" class="dashboard-panel hidden">
+                    <header class="feature-page-header"><div><p>Communities and brands</p><h1>Pages</h1></div></header>
+                    <form id="createPageForm" class="feature-form">
+                        <input id="pageName" placeholder="Page name" required maxlength="50">
+                        <button type="submit">CREATE PAGE</button>
+                    </form>
+                    <div id="pagesContent" class="feature-grid"></div>
+                </section>
+
+
+                <!-- EVENTS -->
+                <section id="dashboardEvents" class="dashboard-panel hidden">
+                    <header class="feature-page-header"><div><p>Meet and connect</p><h1>Events</h1></div></header>
+                    <form id="createEventForm" class="feature-form">
+                        <input id="eventName" placeholder="Event name" required maxlength="80">
+                        <input id="eventDate" type="date" required>
+                        <button type="submit">CREATE EVENT</button>
+                    </form>
+                    <div id="eventsContent" class="feature-grid"></div>
+                </section>
+
+
+                <!-- GAMING -->
+                <section id="dashboardGaming" class="dashboard-panel hidden">
+                    <header class="feature-page-header"><div><p>Play and compete</p><h1>Gaming</h1></div></header>
+                    <div class="feature-grid">
+                        <article class="feature-card"><span class="feature-icon">🎮</span><strong>Quick games</strong><p>Casual community games are ready to expand.</p></article>
+                        <article class="feature-card"><span class="feature-icon">🏆</span><strong>Leaderboard</strong><p>Track wins and challenge friends.</p></article>
+                    </div>
+                </section>
+
+
+                <!-- MESSAGES -->
+                <section id="dashboardMessage" class="dashboard-panel hidden">
+                    <header class="mobile-page-header messages-page-header">
+                        <button type="button" class="mobile-back" data-section="dashboardHome">‹</button>
+                        <h1>Messages</h1>
+                        <button type="button" id="messageSettingsButton"
+                            class="mobile-header-action" aria-label="Message settings">⚙</button>
+                        <button type="button" id="messageSearchButton"
+                            class="mobile-header-action" aria-label="Search messages">⌕</button>
+                    </header>
+
+                    <div class="message-stories">
+                        <button type="button" class="message-story create-message-note">
+                            <span class="message-story-avatar">＋</span>
+                            <strong>Your note</strong>
+                        </button>
+                        <button type="button" class="message-story">
+                            <span class="message-story-avatar km">KM</span><strong>Kevin Dev</strong>
+                        </button>
+                        <button type="button" class="message-story">
+                            <span class="message-story-avatar nw">NW</span><strong>Nexus World</strong>
+                        </button>
+                        <button type="button" class="message-story">
+                            <span class="message-story-avatar ch">CH</span><strong>Chris</strong>
+                        </button>
+                        <button type="button" class="message-story">
+                            <span class="message-story-avatar dn">DN</span><strong>Denyse</strong>
+                        </button>
+                        <button type="button" class="message-story">
+                            <span class="message-story-avatar ke">KE</span><strong>KE</strong>
+                        </button>
+                    </div>
+
+                    <div class="messaging-container">
+
+                        <aside class="message-users">
+
+                            <div class="message-users-heading">
+                                <h3>Chats</h3>
+                                <button type="button" id="newMessageButton"
+                                    aria-label="Start a new message">＋</button>
+                            </div>
+
+                            <label class="message-search">
+                                <span>⌕</span>
+                                <input type="search" id="searchUsers"
+                                    placeholder="Search messages"
+                                    aria-label="Search contacts">
+                            </label>
+
+                            <div id="usersList">
+                                <p>Contacts will load here.</p>
+                            </div>
+
+                        </aside>
+
+                        <section class="chat-area">
+
+                            <header class="chat-header">
+                                <div class="chat-person">
+                                    <span id="chatAvatar" class="chat-avatar">💬</span>
+                                    <div>
+                                        <h3 id="chatUsername">Your messages</h3>
+                                        <p id="chatStatus">Select a person to start chatting</p>
+                                    </div>
+                                </div>
+                                <div class="chat-actions">
+                                    <button type="button" id="audioCallButton" aria-label="Start audio call">☎</button>
+                                    <button type="button" id="videoCallButton" aria-label="Start video call">●</button>
+                                    <button type="button" aria-label="Chat information">ⓘ</button>
+                                </div>
+
+                            </header>
+
+                            <div id="messagesContainer"
+                                class="messages-container"
+                                aria-live="polite">
+
+                                <div class="empty-chat">
+                                    <span>💬</span>
+                                    <strong>Your conversations</strong>
+                                    <p>Select a contact to view and send messages.</p>
+                                </div>
+
+                            </div>
+
+                            <form id="messageForm">
+                                <input id="messageFileInput" type="file"
+                                    accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.txt,.zip" hidden>
+
+                                <button type="button" id="messageAttach"
+                                    class="message-compose-action"
+                                    aria-label="Attach a file">＋</button>
+
+                                <button type="button" id="messageEmoji"
+                                    class="message-compose-action"
+                                    aria-label="Add emoji">☺</button>
+
+                                <button type="button" id="voiceRecordButton"
+                                    class="message-compose-action"
+                                    aria-label="Record voice message">🎙</button>
+
+                                <input type="text" id="messageInput"
+                                    placeholder="Write a message..."
+                                    maxlength="5000"
+                                    autocomplete="off"
+                                    required disabled>
+
+                                <button type="submit" id="sendMessage" disabled>
+                                    SEND
+                                </button>
+
+                            </form>
+
+                            <p id="messageFeedback" role="status"></p>
+
+                        </section>
+
+                    </div>
+
+                </section>
+
+
+                <!-- SHORT VIDEO -->
+                <section id="dashboardShorts" class="dashboard-panel hidden">
+                    <header class="mobile-page-header reels-page-header">
+                        <h1>Reels</h1>
+                        <button type="button" class="mobile-header-action" aria-label="Search reels">⌕</button>
+                        <button type="button" id="reelsCameraButton" class="mobile-header-action" aria-label="Upload reel">📷</button>
+                        <button type="button" id="reelsProfileButton" class="mobile-header-action" aria-label="Profile">👤</button>
+                    </header>
+                    <button type="button" id="uploadShortButton" class="reels-upload-button">＋ Upload Reel</button>
+                    <input id="shortVideoInput" type="file" accept="video/*" hidden>
+                    <p id="shortVideoFeedback" role="status"></p>
+                    <div id="shortsFeed" class="shorts-feed">
+                        <p class="people-empty">Upload a short video to start the feed.</p>
+                    </div>
+                </section>
+
+
+                <!-- MARKETING -->
+                <section id="dashboardMarketing" class="dashboard-panel hidden">
+                    <header class="feature-page-header"><div><p>Reach more customers</p><h1>Marketing</h1></div></header>
+                    <form id="campaignForm" class="feature-form">
+                        <input id="campaignName" placeholder="Campaign name" required maxlength="80">
+                        <select id="campaignGoal">
+                            <option>Website visits</option>
+                            <option>Messages</option>
+                            <option>Sales</option>
+                            <option>Brand awareness</option>
+                        </select>
+                        <input id="campaignBudget" type="number" min="1" step="1" placeholder="Budget" required>
+                        <button type="submit">CREATE CAMPAIGN</button>
+                    </form>
+                    <div id="campaignContent" class="feature-grid"></div>
+                </section>
+
+
+<!-- MARKETPLACE -->
+<section id="dashboardBusiness" class="dashboard-panel hidden">
+    <header class="feature-page-header">
+        <div>
+            <p>Buy and sell with your community</p>
+            <h1>Marketplace</h1>
+        </div>
+        <button type="button" id="createListingButton" class="mobile-header-action" aria-label="Create listing">＋</button>
+    </header>
+
+    <div class="marketplace-toolbar">
+        <label class="people-search-wrap">
+            <span>⌕</span>
+            <input id="marketplaceSearch" type="search"
+                placeholder="Search marketplace items"
+                aria-label="Search marketplace">
+        </label>
+    </div>
+
+    <button type="button" class="create-listing-row" id="openCreateListing">
+        <span>＋</span> Sell something
+    </button>
+
+    <div id="marketplaceList" class="people-grid"></div>
+
+    <!-- CREATE LISTING MODAL -->
+    <div id="createListingModal" class="settings-modal hidden" role="dialog" aria-modal="true">
+        <div class="settings-modal-card">
+            <header class="settings-modal-header">
+                <button type="button" id="closeCreateListing" class="settings-back" aria-label="Back">←</button>
+                <h2>Create Listing</h2>
+            </header>
+            <div class="settings-modal-content">
+                <form id="createListingForm" class="settings-form">
+                    <label for="listingTitle">Title</label>
+                    <input id="listingTitle" type="text" placeholder="Item name" required maxlength="100">
+
+                    <label for="listingPrice">Price</label>
+                    <input id="listingPrice" type="number" min="0" step="1" placeholder="Price" required>
+
+                    <label for="listingDescription">Description</label>
+                    <textarea id="listingDescription" placeholder="Describe your item" maxlength="500"></textarea>
+
+                    <label for="listingImage">Photo (optional)</label>
+                    <input id="listingImage" type="file" accept="image/*">
+
+                    <p id="listingFeedback" class="settings-modal-feedback" role="status"></p>
+                    <button type="submit" class="settings-primary-button">PUBLISH LISTING</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>
+
+
+                <!-- NEXUS AI -->
+                <section id="dashboardNexus" class="dashboard-panel hidden">
+                    <div class="nexus-header">
+                        <div class="nexus-title">
+                            <span class="nexus-logo">✦</span>
+                            <div>
+                                <h1>NEXUS AI</h1>
+                                <p id="nexusStatus">Checking Ollama...</p>
+                            </div>
+                        </div>
+                        <button type="button" id="nexusClear" class="nexus-clear">Clear chat</button>
+                    </div>
+
+                    <div class="nexus-chat">
+                        <div id="nexusMessages" class="nexus-messages" aria-live="polite">
+                            <article class="nexus-message nexus-assistant">
+                                <strong>NEXUS AI</strong>
+                                <p>Hi! I’m ready to help. Ask me about CM WORLD or anything else.</p>
+                            </article>
+                        </div>
+
+                        <form id="nexusForm" class="nexus-form">
+                            <textarea id="nexusInput" rows="1"
+                                placeholder="Ask NEXUS AI..." maxlength="4000"
+                                aria-label="Message NEXUS AI"></textarea>
+                            <button type="submit" id="nexusSend" aria-label="Send message">➤</button>
+                        </form>
+                    </div>
+                </section>
+
+                <!-- MOBILE MENU -->
+                <section id="dashboardMenu" class="dashboard-panel hidden">
+                    <header class="mobile-page-header menu-page-header">
+                        <button type="button" class="mobile-back" data-section="dashboardHome">‹</button>
+                        <h1>Menu</h1>
+                        <button type="button" class="mobile-header-action" id="mobileMenuSearch" aria-label="Search menu">⌕</button>
+                    </header>
+                    <div class="mobile-menu-profile card">
+                        <img id="menuProfileAvatar" src="" alt="">
+                        <div><strong id="menuProfileName">CM WORLD Member</strong><small>View your profile</small></div>
+                        <span>⌄</span>
+                    </div>
+                    <div class="mobile-menu-grid">
+                        <button type="button" data-section="dashboardMessage"><span class="menu-tile messenger">💬</span><strong>Messages</strong></button>
+                        <button type="button" data-section="dashboardGroups"><span class="menu-tile groups">👥</span><strong>Groups</strong></button>
+                        <button type="button" data-section="dashboardFriends"><span class="menu-tile friends">👥</span><strong>Friends</strong></button>
+                        <button type="button" data-section="dashboardShorts"><span class="menu-tile reels">▶</span><strong>Reels</strong></button>
+                        <button type="button" data-section="dashboardNexus"><span class="menu-tile nexus">✦</span><strong>NEXUS AI</strong></button>
+                        <button type="button" data-section="dashboardPages"><span class="menu-tile pages">🚩</span><strong>Pages</strong></button>
+                        <button type="button" data-section="dashboardSaved"><span class="menu-tile saved">▰</span><strong>Saved</strong></button>
+                        <button type="button" data-section="dashboardMemories"><span class="menu-tile memories">◷</span><strong>Memories</strong></button>
+                        <button type="button" data-section="dashboardEvents"><span class="menu-tile events">📅</span><strong>Events</strong></button>
+                        <button type="button" data-section="dashboardSettings"><span class="menu-tile settings">⚙</span><strong>Settings</strong></button>
+                        <button type="button" data-section="dashboardBusiness"><span class="menu-tile business">🛒</span><strong>Marketplace</strong></button>
+                    </div>
+                </section>
+
+
+                <!-- NOTIFICATIONS -->
+                <section id="dashboardNotifications" class="dashboard-panel hidden">
+                    <h1>NOTIFICATIONS</h1>
+                    <div class="notification-list">
+                        <article class="card notification-item">
+                            <strong>Welcome to CM WORLD</strong>
+                            <p>Your account is ready to use.</p>
+                        </article>
+                        <article class="card notification-item">
+                            <strong>Complete your profile</strong>
+                            <p>Add a profile picture and cover photo.</p>
+                        </article>
+                        <article class="card notification-item">
+                            <strong>Try NEXUS AI</strong>
+                            <p>Open NEXUS AI to start a private conversation.</p>
+                        </article>
+                    </div>
+                </section>
+
+
+                <!-- SETTINGS -->
+                <section id="dashboardSettings" class="dashboard-panel hidden">
+                    <div class="settings-header">
+                        <div>
+                            <p>Control your CM WORLD experience</p>
+                            <h1>Settings</h1>
+                        </div>
+                        <input id="settingsSearch" type="search"
+                            placeholder="Search settings" aria-label="Search settings">
+                    </div>
+
+                    <div class="settings-layout">
+                        <div class="settings-list">
+                            <h2>Personal settings</h2>
+
+                            <button type="button" class="settings-row"
+                                data-section="dashboardProfile" data-setting="profile account">
+                                <span class="settings-row-icon profile-icon">👤</span>
+                                <span class="settings-row-copy">
+                                    <strong>Account and Profile</strong>
+                                    <small>Name, photo, cover and personal information</small>
+                                </span>
+                                <span class="settings-chevron">›</span>
+                            </button>
+
+                            <button type="button" class="settings-row" id="settingsTheme"
+                                data-setting="appearance theme dark light">
+                                <span class="settings-row-icon appearance-icon">◐</span>
+                                <span class="settings-row-copy">
+                                    <strong>Appearance</strong>
+                                    <small id="appearanceDescription">Dark mode is currently active</small>
+                                </span>
+                                <span class="settings-switch" aria-hidden="true"><i></i></span>
+                            </button>
+
+                            <button type="button" class="settings-row"
+                                data-setting="notifications alerts updates">
+                                <span class="settings-row-icon notification-icon">🔔</span>
+                                <span class="settings-row-copy">
+                                    <strong>Notifications</strong>
+                                    <small>Messages, posts and account alerts</small>
+                                </span>
+                                <span class="settings-chevron">›</span>
+                            </button>
+
+                            <h2>Privacy and security</h2>
+
+                            <button type="button" id="privacySettings" class="settings-row" data-setting="privacy blocked">
+                                <span class="settings-row-icon privacy-icon">🔒</span>
+                                <span class="settings-row-copy">
+                                    <strong>Privacy</strong>
+                                    <small>Who can see and contact you</small>
+                                </span>
+                                <span class="settings-chevron">›</span>
+                            </button>
+
+                            <button type="button" id="securitySettings" class="settings-row" data-setting="security password login">
+                                <span class="settings-row-icon security-icon">🛡</span>
+                                <span class="settings-row-copy">
+                                    <strong>Password and Security</strong>
+                                    <small>Change password and protect your account</small>
+                                </span>
+                                <span class="settings-chevron">›</span>
+                            </button>
+
+                            <button type="button" id="storageSettings" class="settings-row"
+                                data-setting="storage quota files media">
+                                <span class="settings-row-icon storage-icon">💾</span>
+                                <span class="settings-row-copy">
+                                    <strong>Storage</strong>
+                                    <small id="storageUsageText">0 GB of 3 GB used</small>
+                                </span>
+                                <span class="settings-chevron">›</span>
+                            </button>
+
+                            <h2>Support</h2>
+
+                            <button type="button" id="helpSettings" class="settings-row" data-setting="help support">
+                                <span class="settings-row-icon help-icon">?</span>
+                                <span class="settings-row-copy">
+                                    <strong>Help and Support</strong>
+                                    <small>Get help and report a problem</small>
+                                </span>
+                                <span class="settings-chevron">›</span>
+                            </button>
+
+                            <button type="button" class="settings-row" id="settingsLogout"
+                                data-setting="logout sign out">
+                                <span class="settings-row-icon logout-icon">↪</span>
+                                <span class="settings-row-copy">
+                                    <strong>Log Out</strong>
+                                    <small>Sign out of this device</small>
+                                </span>
+                                <span class="settings-chevron">›</span>
+                            </button>
+
+                            <p id="settingsNoResults" class="settings-no-results hidden">
+                                No settings matched your search.
+                            </p>
+                        </div>
+                    </div>
+                </section>
+
+            </main>
+
+
+        </div>
+
+    </div>
+
+    <!-- CALL OVERLAY -->
+    <div id="callOverlay" class="call-overlay hidden" role="dialog"
+        aria-modal="true" aria-labelledby="callTitle">
+        <div class="call-card">
+            <div id="callAvatar" class="call-avatar">C</div>
+            <h2 id="callTitle">Calling...</h2>
+            <p id="callStatus">Connecting</p>
+            <div id="callMedia" class="call-media">
+                <video id="callRemoteVideo" autoplay playsinline></video>
+                <video id="callLocalVideo" autoplay muted playsinline></video>
+            </div>
+            <div class="call-actions">
+                <button type="button" id="callMute" aria-label="Mute microphone">🎙</button>
+                <button type="button" id="callAccept" class="call-accept hidden">✓</button>
+                <button type="button" id="callEnd" class="call-end">☎</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- FRIEND ONBOARDING -->
+    <div id="friendOnboarding" class="friend-onboarding hidden" role="dialog"
+        aria-modal="true" aria-labelledby="friendOnboardingTitle">
+        <div class="friend-onboarding-card">
+            <div class="onboarding-progress">
+                <span></span><span></span><span></span>
+            </div>
+            <h2 id="friendOnboardingTitle">Find people you know</h2>
+            <p>Add friends, then accept or ignore requests as you go.</p>
+            <div id="onboardingPeople" class="onboarding-people"></div>
+            <div class="onboarding-actions">
+                <button type="button" id="skipOnboarding"
+                    class="onboarding-secondary">Not now</button>
+                <button type="button" id="finishOnboarding"
+                    class="onboarding-primary">Continue</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SETTINGS PANEL -->
+    <div id="settingsModal" class="settings-modal hidden" role="dialog"
+        aria-modal="true" aria-labelledby="settingsModalTitle">
+        <div class="settings-modal-card">
+            <header class="settings-modal-header">
+                <button type="button" id="closeSettingsModal" class="settings-back"
+                    aria-label="Back">←</button>
+                <h2 id="settingsModalTitle">Settings</h2>
+            </header>
+
+            <div id="settingsModalContent" class="settings-modal-content"></div>
+            <p id="settingsModalFeedback" class="settings-modal-feedback" role="status"></p>
+        </div>
+    </div>
+
+    <!-- CREATE STORY -->
+    <div id="storyCreator" class="story-creator hidden" role="dialog"
+        aria-modal="true" aria-labelledby="storyCreatorTitle">
+        <div class="story-creator-card">
+            <header class="story-creator-header">
+                <h2 id="storyCreatorTitle">Create story</h2>
+                <button type="button" id="closeStoryCreator" aria-label="Close">×</button>
+            </header>
+
+            <textarea id="storyText" rows="4"
+                placeholder="What's on your mind?"></textarea>
+
+            <div class="story-creator-actions">
+                <button type="button" id="storyPhotoButton">📷 Photo</button>
+                <button type="button" id="storyVideoButton">🎥 Video</button>
+                <button type="button" id="storyLocationButton">📍 Location</button>
+                <button type="button" id="publishStory" class="publish-story">POST</button>
+            </div>
+
+            <input id="storyPhotoInput" type="file" accept="image/*" hidden>
+            <input id="storyVideoInput" type="file" accept="video/*" hidden>
+            <p id="storyFeedback" role="status"></p>
+        </div>
+    </div>
+
+    <!-- STORY VIEWER -->
+    <div id="storyViewer" class="story-viewer hidden" role="dialog"
+        aria-modal="true" aria-labelledby="storyViewerName">
+        <button type="button" id="closeStoryViewer" class="story-viewer-close"
+            aria-label="Close story">×</button>
+        <div class="story-viewer-progress"><span></span></div>
+        <div class="story-viewer-profile">
+            <span id="storyViewerAvatar" class="story-viewer-avatar">C</span>
+            <strong id="storyViewerName">CM WORLD</strong>
+        </div>
+        <div id="storyViewerContent" class="story-viewer-content">
+            <span id="storyViewerText">Story</span>
+        </div>
+        <div class="story-viewer-actions">
+            <button type="button" id="storyReply">Reply</button>
+            <button type="button" id="storyShare" aria-label="Share story">➤</button>
+        </div>
+    </div>
+
+    <!-- PASSWORD VISIBILITY -->
+    <script>
+        function togglePassword(inputId, button) {
+
+            const password = document.getElementById(inputId);
+
+            if (!password) return;
+
+            if (password.type === "password") {
+
+                password.type = "text";
+                button.textContent = "🙈";
+                button.setAttribute("aria-label", "Hide password");
+
+            } else {
+
+                password.type = "password";
+                button.textContent = "👁️";
+                button.setAttribute("aria-label", "Show password");
+
+            }
+        }
+    </script>
+
+
+    <!-- JAVASCRIPT -->
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        if ("serviceWorker" in navigator) {
+            navigator.serviceWorker.getRegistrations().then(function(registrations) {
+                registrations.forEach(function(registration) {
+                    registration.unregister();
+                });
+            });
+            if (window.caches) {
+                caches.keys().then(function(keys) {
+                    keys.forEach(function(key) { caches.delete(key); });
+                });
+            }
+        }
+    </script>
+    <script src="script.js?v=202612130735"></script>
+
+</body>
+</html>
