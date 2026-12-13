@@ -53,3 +53,7 @@ vercel-backup.json
 # Temporary files
 backend/routes/auth-backup*.js
 backend/test-database.js
+
+# Temporary files
+backend/routes/auth-backup*.js
+backend/test-database.js
