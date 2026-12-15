@@ -12,6 +12,27 @@ const authMiddleware = require("../middleware/authMiddleware");
 
 const router = express.Router();
 
+function signAuthToken(userId) {
+    if (!process.env.JWT_SECRET) {
+        throw new Error("JWT_SECRET is missing.");
+    }
+
+    return jwt.sign(
+        { id: userId },
+        process.env.JWT_SECRET,
+        { expiresIn: "1d" }
+    );
+}
+
+function publicAuthUser(user) {
+    return {
+        id: user.id,
+        email: user.email,
+        phone: user.phone,
+        username: user.username
+    };
+}
+
 
 // =====================================
 // CHECK USERNAME AVAILABILITY
@@ -164,15 +185,24 @@ router.post("/register", async (req, res) => {
             );
         });
 
+        let token = null;
+
+        try {
+            token = signAuthToken(userId);
+        } catch (tokenError) {
+            console.error("Could not create registration token:", tokenError.message);
+        }
+
         return res.status(201).json({
             success: true,
             message: "CM WORLD account created successfully.",
-            user: {
+            ...(token ? { token, accessToken: token } : {}),
+            user: publicAuthUser({
                 id: userId,
                 email,
                 phone,
                 username
-            }
+            })
         });
 
     } catch (error) {
@@ -248,28 +278,14 @@ router.post("/login", async (req, res) => {
             });
         }
 
-        if (!process.env.JWT_SECRET) {
-            throw new Error("JWT_SECRET is missing.");
-        }
-
-        // CREATE TOKEN
-
-        const token = jwt.sign(
-            { id: user.id },
-            process.env.JWT_SECRET,
-            { expiresIn: "1d" }
-        );
+        const token = signAuthToken(user.id);
 
         return res.json({
             success: true,
             message: "Login successful.",
             token,
-            user: {
-                id: user.id,
-                email: user.email,
-                phone: user.phone,
-                username: user.username
-            }
+            accessToken: token,
+            user: publicAuthUser(user)
         });
 
     } catch (error) {

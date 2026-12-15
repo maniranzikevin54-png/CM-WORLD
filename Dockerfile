@@ -12,7 +12,7 @@ COPY backend/package.json backend/package-lock.json ./backend/
 RUN cd backend && npm ci --omit=dev
 
 COPY backend ./backend
-COPY index.html style.css script.js manifest.json sw.js ./
+COPY index.html style.css config.js script.js manifest.json sw.js ./
 
 ENV NODE_ENV=production \
     DATA_DIR=/app/data \

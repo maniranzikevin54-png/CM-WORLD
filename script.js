@@ -11,10 +11,16 @@
 const isLocalHost =
     ["localhost", "127.0.0.1"].includes(window.location.hostname);
 
+const configuredApiOrigin =
+    typeof window.CM_WORLD_API_ORIGIN === "string"
+        ? window.CM_WORLD_API_ORIGIN.trim().replace(/\/+$/, "")
+        : "";
+
 const SERVER_ORIGIN =
-    window.location.protocol === "file:" || isLocalHost
+    configuredApiOrigin ||
+    (window.location.protocol === "file:" || isLocalHost
         ? "http://localhost:5000"
-        : window.location.origin;
+        : window.location.origin);
 
 const AUTH_API = SERVER_ORIGIN + "/api/auth";
 const MESSAGE_API = SERVER_ORIGIN + "/api/messages";
@@ -102,7 +108,12 @@ async function apiRequest(endpoint, payload = null, method = "POST", api = AUTH_
     try {
         data = responseText ? JSON.parse(responseText) : {};
     } catch {
-        throw new Error("Server returned an invalid response.");
+        const contentType = response.headers.get("content-type") || "unknown";
+        throw new Error(
+            "Server returned an invalid response (" +
+            response.status + ", " + contentType +
+            "). Please open the full CM WORLD app URL and refresh."
+        );
     }
 
     if (!response.ok) {
@@ -671,6 +682,37 @@ document.getElementById("backLogin").onclick = () => {
     showPage("login");
 };
 
+function getAuthToken(data) {
+    if (!data || typeof data !== "object") return "";
+
+    return (
+        data.token ||
+        data.accessToken ||
+        data.authToken ||
+        data.sessionToken ||
+        data.data?.token ||
+        data.data?.accessToken ||
+        data.user?.token ||
+        ""
+    );
+}
+
+function startAuthenticatedSession(token, user) {
+    sessionStorage.setItem(TOKEN_KEY, token);
+
+    currentUser = user || {};
+    sessionStorage.setItem(USER_KEY, JSON.stringify(currentUser));
+
+    updateWelcome();
+    showPage("dashboard");
+    initRealtime();
+    loadPosts();
+
+    if (sessionStorage.getItem("cmworld_friend_onboarding") === "true") {
+        openFriendOnboarding();
+    }
+}
+
 
 // ========================================
 // SIGN UP
@@ -773,8 +815,20 @@ document.getElementById("signupForm").onsubmit = async function(event) {
             confirmPassword
         });
 
-        this.reset();
+        const token = getAuthToken(data);
+
         sessionStorage.setItem("cmworld_friend_onboarding", "true");
+
+        if (token) {
+            this.reset();
+            startAuthenticatedSession(token, data.user || {
+                email: identifier,
+                username
+            });
+            return;
+        }
+
+        this.reset();
 
         showPage("login");
 
@@ -823,27 +877,18 @@ document.getElementById("loginForm").onsubmit = async function(event) {
             password
         });
 
-        if (!data.token) {
-            throw new Error("Authentication token was not returned.");
+        const token = getAuthToken(data);
+
+        if (!token) {
+            throw new Error(
+                data.message ||
+                "Login succeeded but the server did not return a token. Please refresh the page and try again."
+            );
         }
-
-        sessionStorage.setItem(TOKEN_KEY, data.token);
-
-        currentUser = data.user || {};
-
-        sessionStorage.setItem(USER_KEY, JSON.stringify(currentUser));
 
         this.reset();
 
-        updateWelcome();
-
-        showPage("dashboard");
-        initRealtime();
-        loadPosts();
-
-        if (sessionStorage.getItem("cmworld_friend_onboarding") === "true") {
-            openFriendOnboarding();
-        }
+        startAuthenticatedSession(token, data.user || currentUser);
 
     } catch (error) {
 
