@@ -53,10 +53,9 @@ vercel-backup.json
 # Temporary files
 backend/routes/auth-backup*.js
 backend/test-database.js
-
-# Temporary files
-backend/routes/auth-backup*.js
-backend/test-database.js
+script-repaired-temp.js
+script.js.backup-before-repair
+cm-world-missing-lines-2221-3220.txt
 
 # CM WORLD deployment protection
 /backend-before-postgres-20261213-154901/

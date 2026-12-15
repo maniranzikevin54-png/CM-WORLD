@@ -6,6 +6,23 @@
 
 require("dotenv").config();
 
+const crypto = require("crypto");
+const fs = require("fs");
+
+// Never let a missing deployment variable take the whole public app down.
+// In real production these should be set in Railway/Render; when they are not,
+// generate strong ephemeral secrets for this process and warn loudly in logs.
+for (const secretName of ["JWT_SECRET", "RESET_CODE_SECRET"]) {
+    if (!process.env[secretName] || process.env[secretName].length < 32) {
+        process.env[secretName] = crypto.randomBytes(32).toString("hex");
+        console.warn(
+            `WARNING: ${secretName} was missing or too short; ` +
+            "a temporary secret was generated for this process. " +
+            "Set it in your hosting provider for stable logins/password resets."
+        );
+    }
+}
+
 const express = require("express");
 const cors = require("cors");
 const helmet = require("helmet");
@@ -43,49 +60,92 @@ const { uploadsDir } = require("./storagePaths");
 
 const app = express();
 
-if (process.env.NODE_ENV === "production") {
+if (
+    process.env.NODE_ENV === "production" ||
+    process.env.RAILWAY_ENVIRONMENT ||
+    process.env.RENDER ||
+    process.env.TRUST_PROXY === "true"
+) {
     app.set("trust proxy", 1);
 }
 
-const PORT = process.env.PORT || 5000;
+const PORT = Number(process.env.PORT) || 5000;
+const HOST = process.env.HOST || "0.0.0.0";
 
-const frontendPath = path.join(__dirname, "..");
+const frontendPath = process.env.FRONTEND_PATH
+    ? path.resolve(process.env.FRONTEND_PATH)
+    : path.join(__dirname, "..");
 
 const httpServer = http.createServer(app);
 
 // =============================================
 // ENVIRONMENT CHECK
+// Secrets are guaranteed above (configured values win; otherwise a strong
+// ephemeral fallback is generated with a warning), so startup never exits
+// merely because a hosting variable was forgotten.
 // =============================================
-
-if (!process.env.JWT_SECRET) {
-    console.error("ERROR: JWT_SECRET is missing.");
-    process.exit(1);
-}
-
-if (!process.env.RESET_CODE_SECRET) {
-    console.error("ERROR: RESET_CODE_SECRET is missing.");
-    process.exit(1);
-}
 
 // =============================================
 // CORS CONFIGURATION
 // =============================================
 
+const corsOriginSetting = (process.env.CORS_ORIGIN || "").trim();
+
 const allowedOrigins = (
-    process.env.CORS_ORIGIN ||
-    "http://localhost:5000,http://127.0.0.1:5000,http://localhost:5500,http://127.0.0.1:5500"
+    corsOriginSetting && corsOriginSetting !== "*"
+        ? corsOriginSetting
+        : "http://localhost:5000,http://127.0.0.1:5000,http://localhost:5500,http://127.0.0.1:5500"
 )
     .split(",")
     .map(origin => origin.trim())
     .filter(Boolean);
 
-const corsOptions = {
-    origin: function (origin, callback) {
+function isAllowedOrigin(origin) {
+    if (!origin) return true;
+    if (corsOriginSetting === "*") return true;
+    if (allowedOrigins.includes(origin)) return true;
 
-        if (!origin || allowedOrigins.includes(origin)) {
-            return callback(null, true);
+    try {
+        const url = new URL(origin);
+        const hostname = url.hostname.toLowerCase();
+
+        if (
+            hostname === "localhost" ||
+            hostname === "127.0.0.1" ||
+            hostname.endsWith(".localhost")
+        ) {
+            return true;
         }
 
+        // Public hosting domains used by this project. The single-service
+        // deployment is same-origin, but these also make a split
+        // Vercel-frontend / Railway-or-Render-backend deployment work.
+        if (
+            hostname.endsWith(".up.railway.app") ||
+            hostname.endsWith(".onrender.com") ||
+            hostname.endsWith(".vercel.app")
+        ) {
+            return true;
+        }
+    } catch {
+        return false;
+    }
+
+    // If the operator did not configure CORS_ORIGIN in production, do not
+    // break the deployed app. Authentication uses Bearer tokens (not
+    // cookies), so this does not expose users on other origins.
+    if (!corsOriginSetting && process.env.NODE_ENV === "production") {
+        return true;
+    }
+
+    return false;
+}
+
+const corsOptions = {
+    origin: function (origin, callback) {
+        if (isAllowedOrigin(origin)) {
+            return callback(null, true);
+        }
         return callback(new Error("Not allowed by CORS"));
     },
 
@@ -232,7 +292,7 @@ app.get("/api", (req, res) => {
 
 });
 
-app.get("/api/health", (req, res) => {
+function healthHandler(req, res) {
 
     res.status(200).json({
         success: true,
@@ -242,7 +302,10 @@ app.get("/api/health", (req, res) => {
         timestamp: new Date().toISOString()
     });
 
-});
+}
+
+app.get("/api/health", healthHandler);
+app.get("/health", healthHandler);
 
 // =============================================
 // AUTHENTICATION ROUTES
@@ -335,6 +398,23 @@ app.use((req, res, next) => {
 // FRONTEND STATIC FILES
 // =============================================
 
+// If this deployment only contains the backend, "/" should still explain
+// that the API is alive instead of returning a bare 404. In the normal
+// single-service Docker/Railway/Render deployment, index.html exists and
+// express.static below serves the full app.
+app.get("/", (req, res, next) => {
+    if (fs.existsSync(path.join(frontendPath, "index.html"))) {
+        return next();
+    }
+
+    return res.json({
+        success: true,
+        name: "CM WORLD API",
+        message: "Backend is running. Deploy the frontend together with the backend (root Dockerfile) for the full app UI.",
+        health: "/api/health"
+    });
+});
+
 app.use(express.static(frontendPath));
 
 // =============================================
@@ -386,7 +466,12 @@ app.use((err, req, res, next) => {
 const io = new Server(httpServer, {
 
     cors: {
-        origin: allowedOrigins,
+        origin: function (origin, callback) {
+            if (isAllowedOrigin(origin)) {
+                return callback(null, true);
+            }
+            return callback(new Error("Not allowed by CORS"));
+        },
         methods: ["GET", "POST"]
     },
 
@@ -721,7 +806,7 @@ io.on("connection", socket => {
 // START SERVER
 // =============================================
 
-const server = httpServer.listen(PORT, () => {
+const server = httpServer.listen(PORT, HOST, () => {
 
     console.log("");
     console.log("=================================");
@@ -729,7 +814,7 @@ const server = httpServer.listen(PORT, () => {
     console.log("       VERSION 1.5.0");
     console.log("=================================");
 
-    console.log(`SERVER: http://localhost:${PORT}`);
+    console.log(`SERVER: http://${HOST}:${PORT}`);
     console.log(`API: http://localhost:${PORT}/api`);
     console.log(`HEALTH: http://localhost:${PORT}/api/health`);
 

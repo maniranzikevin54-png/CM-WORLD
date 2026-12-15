@@ -1,16 +1,19 @@
 services:
   cmworld:
     build:
-      context: ./backend
+      context: .
+      dockerfile: Dockerfile
     ports:
-      - "5000:5000"
+      - "${PORT:-5000}:5000"
     env_file:
-      - ./backend/.env
+      - path: ./backend/.env
+        required: false
+    environment:
+      NODE_ENV: production
+      DATA_DIR: /app/data
     volumes:
-      - cmworld_data:/app/database
-      - cmworld_uploads:/app/uploads
+      - cmworld_data:/app/data
     restart: unless-stopped
 
 volumes:
   cmworld_data:
-  cmworld_uploads:
